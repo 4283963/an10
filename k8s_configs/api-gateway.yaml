@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+  namespace: production
+  annotations:
+    scout/dependencies: "user-service, order-service, inventory-service, payment-service"
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: api-gateway
+  template:
+    metadata:
+      labels:
+        app: api-gateway
+    spec:
+      containers:
+      - name: api-gateway
+        image: myorg/api-gateway:v1.2.0
+        ports:
+        - containerPort: 8080
+        env:
+        - name: USER_SERVICE_URL
+          value: "http://user-service:8080"
+        - name: ORDER_SERVICE_HOST
+          value: "order-service"
+        - name: INVENTORY_SERVICE_ENDPOINT
+          value: "inventory-service:9090"
+        - name: PAYMENT_SERVICE
+          value: "payment-service"
+        - name: LOG_LEVEL
+          value: "info"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+  namespace: production
+spec:
+  type: LoadBalancer
+  selector:
+    app: api-gateway
+  ports:
+  - port: 80
+    targetPort: 8080
+    name: http
+  - port: 443
+    targetPort: 8443
+    name: https

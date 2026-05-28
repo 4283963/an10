@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-service
+  namespace: production
+  annotations:
+    scout/dependencies: "user-service, inventory-service, payment-service, notification-service"
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: order-service
+  template:
+    metadata:
+      labels:
+        app: order-service
+    spec:
+      containers:
+      - name: order-service
+        image: myorg/order-service:v1.5.2
+        ports:
+        - containerPort: 8080
+        env:
+        - name: USER_SERVICE_HOST
+          value: "user-service"
+        - name: INVENTORY_SERVICE_URL
+          value: "http://inventory-service:9090"
+        - name: PAYMENT_SERVICE_ENDPOINT
+          value: "payment-service:6000"
+        - name: NOTIFICATION_SERVICE
+          value: "notification-service"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: order-service
+  namespace: production
+spec:
+  selector:
+    app: order-service
+  ports:
+  - port: 8080
+    targetPort: 8080
+    name: http
